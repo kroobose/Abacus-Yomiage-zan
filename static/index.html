@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="読上算/読上暗算 - そろばん練習用の読み上げ算Webアプリケーション">
+    <title>読み上げ算 | Yomiage-zan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="app-shell">
+        <!-- Sidebar / Header -->
+        <header class="app-header">
+            <div class="brand">
+                <span class="brand-icon">🧮</span>
+                <div class="brand-text">
+                    <h1>読み上げ算</h1>
+                    <span class="brand-sub">そろばん練習</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-body">
+            <!-- Left: Settings Column -->
+            <aside class="panel panel-settings" id="settingsPanel">
+                <h2 class="panel-heading">設定</h2>
+
+                <div class="form-grid">
+                    <!-- 桁数 -->
+                    <fieldset class="form-group form-group-pair">
+                        <legend>桁 数</legend>
+                        <div class="pair-row">
+                            <div class="pair-field">
+                                <label for="minDigits">下限</label>
+                                <div class="stepper">
+                                    <input type="range" id="minDigits" min="1" max="16" value="3">
+                                    <output id="minDigitsValue">3</output>
+                                </div>
+                            </div>
+                            <span class="pair-separator">〜</span>
+                            <div class="pair-field">
+                                <label for="maxDigits">上限</label>
+                                <div class="stepper">
+                                    <input type="range" id="maxDigits" min="1" max="16" value="3">
+                                    <output id="maxDigitsValue">3</output>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- 口数 -->
+                    <div class="form-group">
+                        <label for="count">口 数</label>
+                        <div class="stepper">
+                            <input type="range" id="count" min="3" max="20" value="5">
+                            <output id="countValue">5</output>
+                        </div>
+                    </div>
+
+                    <!-- 速度 + 間隔 -->
+                    <div class="form-group form-group-pair">
+                        <div class="pair-row">
+                            <div class="pair-field">
+                                <label for="speed">速 度</label>
+                                <div class="stepper">
+                                    <input type="range" id="speed" min="0.5" max="3.0" step="0.1" value="1.0">
+                                    <output id="speedValue">1.0x</output>
+                                </div>
+                            </div>
+                            <div class="pair-field">
+                                <label for="interval">間 隔</label>
+                                <div class="stepper">
+                                    <input type="range" id="interval" min="100" max="3000" step="100" value="1000">
+                                    <output id="intervalValue">1.0秒</output>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- トグル行 -->
+                    <div class="form-group form-toggles">
+                        <div class="toggle-row">
+                            <span>文字表示</span>
+                            <label class="chip-toggle">
+                                <input type="checkbox" id="showText">
+                                <span class="chip-track"><span class="chip-knob"></span></span>
+                            </label>
+                        </div>
+                        <div class="toggle-row">
+                            <span>引き算</span>
+                            <label class="chip-toggle">
+                                <input type="checkbox" id="allowNegative">
+                                <span class="chip-track"><span class="chip-knob"></span></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 負の数の割合 -->
+                    <div class="form-group" id="negativeRatioItem" style="display: none;">
+                        <label for="negativeRatio">引き算の割合</label>
+                        <div class="stepper">
+                            <input type="range" id="negativeRatio" min="0.1" max="0.5" step="0.05" value="0.3">
+                            <output id="negativeRatioValue">30%</output>
+                        </div>
+                    </div>
+
+                    <!-- 声の種類 -->
+                    <div class="form-group">
+                        <label>声の種類</label>
+                        <div class="seg-control">
+                            <label class="seg-option">
+                                <input type="radio" name="voiceGender" value="auto" checked>
+                                <span>自動</span>
+                            </label>
+                            <label class="seg-option">
+                                <input type="radio" name="voiceGender" value="female">
+                                <span>女性</span>
+                            </label>
+                            <label class="seg-option">
+                                <input type="radio" name="voiceGender" value="male">
+                                <span>男性</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right: Main Area -->
+            <main class="panel panel-main">
+                <!-- Reading Display -->
+                <div class="stage" id="readingArea">
+                    <div class="stage-display" id="readingDisplay">
+                        <p class="reading-placeholder">
+                            ▶ ボタンで開始
+                        </p>
+                    </div>
+
+                    <div class="stage-progress" id="progressContainer" style="display: none;">
+                        <div class="progress-track" id="progressBar"></div>
+                        <span class="progress-label" id="progressText">0 / 0</span>
+                    </div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="action-bar">
+                    <button class="action-btn action-btn--start" id="startBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="5,3 19,12 5,21" />
+                        </svg>
+                        開始
+                    </button>
+                    <button class="action-btn action-btn--stop" id="stopBtn" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="4" y="4" width="16" height="16" rx="2" />
+                        </svg>
+                        停止
+                    </button>
+                    <button class="action-btn action-btn--repeat" id="repeatBtn" disabled>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 1l4 4-4 4" />
+                            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                            <path d="M7 23l-4-4 4-4" />
+                            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                        </svg>
+                        再読
+                    </button>
+                </div>
+
+                <!-- Answer Section -->
+                <div class="answer-area" id="answerSection" style="display: none;">
+                    <h2 class="panel-heading">答え合わせ</h2>
+                    <div class="answer-row">
+                        <input type="number" id="answerInput" class="answer-field" placeholder="答えを入力"
+                            autocomplete="off">
+                        <button class="action-btn action-btn--check" id="checkBtn">判定</button>
+                    </div>
+                    <div class="answer-feedback" id="answerResult"></div>
+
+                    <details class="history-details" id="historySection" style="display: none;">
+                        <summary>読み上げ内容を見る</summary>
+                        <div class="history-list" id="historyList"></div>
+                    </details>
+                </div>
+            </main>
+        </div>
+
+        <footer class="app-footer">
+            <p>読み上げ算 Yomiage-zan Practice</p>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
